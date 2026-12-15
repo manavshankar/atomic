@@ -142,7 +142,7 @@ const ComponentDetail: React.FC = () => {
       </div>
       
       {/* Component Preview */}
-      <div className='border border-gray-200 rounded-lg p-6 flex items-center justify-center min-h-[100px]'>
+      <div className='border border-gray-200 rounded-lg p-6 flex items-center justify-center'>
         <ComponentPreview 
           html={component.html}
           css={`${component.css}`}

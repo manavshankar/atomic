@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import Hero from '../components/Hero';
 import ComponentCard from '../components/ComponentCard';
 import { fetchComponents, fetchCategories, likeComponent } from '../api';
-import { Layout, Palette, Box, Loader, MousePointerClick, ToggleRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRightIcon } from 'lucide-react';
+import { CategoryCard, CategoryIcon } from '@/components/ui/atomic/shared';
+import { Button } from '@/components/ui/button';
 
 interface Component {
-  liked:boolean;
+  liked: boolean;
   _id: string;
   title: string;
   html: string;
@@ -18,7 +20,7 @@ interface Component {
   };
   author: string;
   likes: {
-    userId : string
+    userId: string
   }[];
   views: number;
 }
@@ -45,36 +47,32 @@ const Home: React.FC = () => {
           fetchComponents(userId),
           fetchCategories()
         ]);
-        
+
         // Sort components by likes to get the most popular ones
         const sortedComponents = componentsRes.data.sort((a: Component, b: Component) => b.likes?.length - a.likes?.length).slice(0, 6);
         setPopularComponents(sortedComponents);
         setCategories(categoriesRes.data);
-        
+
         setLoading(false);
       } catch (err) {
         setError('Failed to fetch data. Please try again later.');
         setLoading(false);
       }
     };
-    
+
     fetchData();
   }, []);
 
-  popularComponents.map(component=>{
-    console.log(component.liked);
-  })
-
-  const handleLike = async (likeBody :{
-    userId :string,
-    componentId : string
+  const handleLike = async (likeBody: {
+    userId: string,
+    componentId: string
   }) => {
     try {
       const response = await likeComponent(likeBody);
       // Update the component in the state
-      setPopularComponents(prevComponents => 
-        prevComponents.map(component => 
-          component._id === likeBody.componentId ? { ...component, likes: response.data.component.likes, liked:response.data.component.liked } : component
+      setPopularComponents(prevComponents =>
+        prevComponents.map(component =>
+          component._id === likeBody.componentId ? { ...component, likes: response.data.component.likes, liked: response.data.component.liked } : component
         )
       );
     } catch (error) {
@@ -82,37 +80,28 @@ const Home: React.FC = () => {
     }
   };
 
-  const getCategoryIcon = (name: string) => {
-    switch (name.toLowerCase()) {
-      case 'buttons':
-        return <MousePointerClick className="h-8 w-8 text-purple-600" />;
-      case 'cards':
-        return <Layout className="h-8 w-8 text-purple-600" />;
-      case 'forms':
-        return <Box className="h-8 w-8 text-purple-600" />;
-      case 'loaders':
-        return <Loader className="h-8 w-8 text-purple-600" />;
-      case 'toggles':
-        return <ToggleRight className="h-8 w-8 text-purple-600" />;
-      default:
-        return <Palette className="h-8 w-8 text-purple-600" />;
-    }
-  };
-
   return (
     <div>
       <Hero />
-      
+
       {/* Popular Components Section */}
       <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900">Popular Components</h2>
-            <p className="mt-4 text-xl text-gray-600">
-              Discover the most loved UI components from our collection
-            </p>
+          <div className="left-0 section-heading">
+            <div>
+              <div className="eyebrow">
+                THE COMMUNITY’S FAVORITES
+              </div>
+              <h2>
+                Popular Components<span className="section-dot">.</span>
+              </h2>
+              <p>Discover the most loved UI components from our collection</p>
+            </div>
+            <Link to="/components" className="text-link">
+              View all components <ArrowUpRightIcon />
+            </Link>
           </div>
-          
+
           {loading ? (
             <div className="text-center py-12">
               <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-purple-600 border-r-transparent"></div>
@@ -126,7 +115,7 @@ const Home: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {popularComponents.map(component => (
                 <ComponentCard
-                  liked = {component.liked}
+                  liked={component.liked}
                   key={component._id}
                   id={component._id}
                   title={component.title}
@@ -142,28 +131,21 @@ const Home: React.FC = () => {
               ))}
             </div>
           )}
-          
-          <div className="mt-12 text-center">
-            <Link 
-              to="/components" 
-              className="inline-block bg-primary hover:bg-primary/90 text-black font-medium px-6 py-3 rounded-3xl"
-            >
-              View All Components
-            </Link>
+
+          <div className="section-end">
+            <Button asChild variant="outline" size="lg">
+              <Link to="/components">
+                View All Components <ArrowRight/>
+              </Link>
+            </Button>
+            <span>Find your next little detail.</span>
           </div>
         </div>
       </section>
-      
+
       {/* Categories Section */}
-      <section className="py-16 category-bg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900">Browse by Category</h2>
-            <p className="mt-4 text-xl text-gray-600">
-              Find the perfect UI components for your project
-            </p>
-          </div>
-          
+      <section className="category-bg">
+        <div>
           {loading ? (
             <div className="text-center py-12">
               <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-purple-600 border-r-transparent"></div>
@@ -174,26 +156,27 @@ const Home: React.FC = () => {
               <p className="text-red-600">{error}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {categories.map(category => (
-                <Link 
-                  key={category._id}
-                  to={`/components?category=${category._id}`}
-                  className="bg-white p-6 rounded-lg shadow-md hover:shadow-lg transition-shadow"
-                >
-                  <div className="flex items-center">
-                    <div className="bg-primary/10 p-3 rounded-full">
-                      {getCategoryIcon(category.name)}
-                    </div>
-                    <div className='text-left'>
-                      <h3 className="text-md font-semibold text-gray-800 ml-4">{category.name}</h3>
-                      <p className="text-gray-600 text-sm text-left ml-4">{category.description}</p>
-                    </div>
+             <section className="category-section">
+              <div className="container section">
+                <div className="section-heading">
+                  <div>
+                    <span className="eyebrow">A PLACE FOR EVERY IDEA</span>
+                    <h2>
+                      Browse by Category<span className="section-dot">.</span>
+                    </h2>
+                    <p>Find the perfect UI components for your project</p>
                   </div>
-                  
-                </Link>
-              ))}
-            </div>
+                  <Link to="/categories" className="text-link">
+                    Explore categories <ArrowUpRightIcon />
+                  </Link>
+                </div>
+                <div className="category-grid">
+                  {categories.map((category) => (
+                    <CategoryCard key={category._id} category={category} />
+                  ))}
+                </div>
+              </div>
+            </section>
           )}
         </div>
       </section>

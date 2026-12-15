@@ -87,7 +87,7 @@ const Categories: React.FC = () => {
                       <p>{category.name}</p>
                       {getCategoryIcon(category.name)}
                     </div>
-                    <div className='flex flex-grow p-4 text-3xl font-semibold text-left'>
+                    <div className='flex p-4 text-3xl font-semibold text-left'>
                       <p className='mt-5 pr-8'>{category.description}</p>
                     </div>
                   </div>

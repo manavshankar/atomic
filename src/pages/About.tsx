@@ -1,4 +1,4 @@
-import { Code, Users, Zap, Globe, Github, Twitter} from 'lucide-react';
+import { Code, Users, Zap, Globe} from 'lucide-react';
 import profilePicture from '../assets/manav.jpg'
 
 const features = [
@@ -35,11 +35,11 @@ const About = () => {
           </p>
           <div className="flex justify-center gap-4">
             <button className="rounded-full h-10 items-center gap-2 px-3  flex flex-row bg-primary">
-              <Github className="mr-2 h-4 w-4" />
+              {/* <Github className="mr-2 h-4 w-4" /> */}
               <p>GitHub</p>
             </button>
             <button className="rounded-full h-10 items-center gap-2 px-3 flex  flex-row bg-white border-2">
-              <Twitter className="mr-2 h-4 w-4" />
+              {/* <Twitter className="mr-2 h-4 w-4" /> */}
               <p>Twitter</p>
             </button>
           </div>
