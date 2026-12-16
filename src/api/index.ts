@@ -31,3 +31,9 @@ export const likeComponent = (likeBody : any) => API.post(`/components/like`, li
 export const registerUser = (newUser : any)=>API.post('/user/register',newUser);
 export const fetchProfile = (id:string)=>API.get(`/user/profile/${id}`);
 export const updateUser = (updateData : any) => API.post('/user/update',updateData);
+
+export const signUpload = (ext: string, token: string) =>
+  API.post("/uploads/sign", { ext }, { headers: { Authorization: `Bearer ${token}` } });
+
+export const deleteUpload = (path: string, token: string) =>
+  API.delete("/uploads", { data: { path }, headers: { Authorization: `Bearer ${token}` } });
