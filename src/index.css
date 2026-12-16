@@ -1327,7 +1327,7 @@ select:focus {
 .profile-stats {
   display: flex;
   gap: 40px;
-  margin: 30px 0 55px;
+  margin: 10px 0 55px;
   padding: 25px 0 25px 167px;
   border-bottom: 1px solid var(--border);
 }

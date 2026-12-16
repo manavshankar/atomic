@@ -8,11 +8,13 @@ import {
   Navigation,
   ToggleRight,
   TextCursorInput,
-  Sparkles,
+  GitBranchIcon,
+  HandshakeIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { Category } from "@/types";
+import { Category, LikeBody, UIComponent } from "@/types";
+import ComponentCard from "@/components/ComponentCard";
 
 export function Brand() {
   return (
@@ -38,6 +40,29 @@ export function Footer() {
         </span>
       </div>
     </footer>
+  );
+}
+
+export function ComponentGrid({ items, onLike }: { items: UIComponent[], onLike?: (body: LikeBody) => void; }) {
+  return (
+    <div className="component-grid">
+      {items.map((c) => (
+        <ComponentCard
+          key={c._id}
+          id={c._id}
+          title={c.title}
+          html={c.html}
+          css={c.css}
+          js={c.js}
+          category={c.category}
+          author={c.author}
+          likes={c.likes}
+          liked={c.liked}
+          views={c.views}
+          onLike={onLike}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -93,7 +118,6 @@ export function PageHeading({
   return (
     <div className="page-heading">
       <span className="eyebrow">
-        <Sparkles size={13} />
         {eyebrow}
       </span>
       <h1>{title}</h1>
@@ -105,16 +129,18 @@ export function SocialButtons() {
   return (
     <div className="social-buttons">
       <Button asChild variant="outline">
-        <a href="https://github.com/" target="_blank" rel="noreferrer">
-          {/* <Github /> */}
+        <a href="https://github.com/manavshankar" target="_blank" rel="noreferrer">
+          <GitBranchIcon />
           GitHub <ArrowUpRight />
         </a>
       </Button>
       <Button asChild variant="outline">
-        <a href="https://twitter.com/" target="_blank" rel="noreferrer">
-          <span aria-hidden="true">𝕏</span>Twitter <ArrowUpRight />
+        <a href="https://www.linkedin.com/in/manav-shankar-397899256/" target="_blank" rel="noreferrer">
+          <HandshakeIcon/>
+          LinkedIn <ArrowUpRight />
         </a>
       </Button>
     </div>
   );
 }
+

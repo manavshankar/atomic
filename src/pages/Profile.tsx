@@ -1,68 +1,36 @@
-import React, { useState, useEffect, useRef, RefObject } from 'react';
-import { 
-  Heart, 
-  Users, 
-  UserPlus,
-  Grid,
-  List,
+import React, { useState, useEffect, useRef } from 'react';
+import {
   Pen,
   Plus,
   Trash,
-  Camera
+  Camera,
+  LogOut
 } from 'lucide-react';
-import { SignOutButton} from '@clerk/clerk-react';
-import { fetchComponentsByUser, fetchProfile, updateUser } from '../api';
+import { useAuth } from '@clerk/clerk-react';
+import { deleteUpload, fetchComponentsByUser, fetchProfile, signUpload, updateUser } from '../api';
 import supabase from '../supabase/supabaseClient'
-import ComponentCard from '../components/ProfileComponent';
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
+import { ComponentGrid } from '@/components/ui/atomic/shared';
+import { UIComponent } from '@/types';
 
 
-const baseUrl = import.meta.env.VITE_BASEURL;
-
-
-interface userData{
-    "_id": string,
-    "clerkUserId": string,
-    "fullName": string,
-    "username": string,
-    "email": string,
-    "avatar": string,
-    "bio":string,
-    "likes" : number,
-    "components": string[],
-    "savedComponents": string[],
-    "followers": string[],
-    "following": string[],
-    "authProvider": string,
-    "createdAt": string,
-    "__v": number
-}
-
-interface updateData{
+interface userData {
+  "_id": string,
   "clerkUserId": string,
   "fullName": string,
+  "username": string,
+  "email": string,
   "avatar": string,
-  "bio":string,
-}
-
-interface Component {
-  liked:boolean
-  _id: string;
-  title: string;
-  description : string;
-  html: string;
-  css: string;
-  js?: string;
-  category: {
-    _id: string;
-    name: string;
-  };
-  author: string;
-  likes:{
-    userId :string
-  }[];
-  views: number;
-  tags: string[];
-  createdAt : Date;
+  "bio": string,
+  "likes": number,
+  "components": string[],
+  "savedComponents": string[],
+  "followers": string[],
+  "following": string[],
+  "authProvider": string,
+  "createdAt": string,
+  "__v": number
 }
 
 // Format large numbers with K/M suffix
@@ -75,36 +43,15 @@ const formatNumber = (num: number): string => {
   return num.toString();
 };
 
-// Stats card component
-const StatCard = ({ 
-  icon, 
-  label, 
-  count 
-}: { 
-  icon: React.ReactNode, 
-  label: string, 
-  count: number 
-}) => (
-  <div className="stat-card flex items-center space-x-2">
-    <div className="text-slate-500">{icon}</div>
-    <div className="flex flex-col">
-      <span className="text-lg font-semibold">{formatNumber(count)}</span>
-      <span className="text-xs text-slate-500">{label}</span>
-    </div>
-  </div>
-);
 
-
-const Profile : React.FC = () => {
-  const modalRef=useRef() as RefObject<HTMLDivElement>;
-  const fileRef=useRef() as RefObject<HTMLInputElement>;
-  const [modal,setOpenModal]=useState('0');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+const Profile: React.FC = () => {
+  const modalRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [modal, setOpenModal] = useState('0');
   const [loading, setLoading] = useState(true);
-  const [userData, setUserData]=useState<userData>({} as userData);
-  const [updateData, setUpdateData]=useState<updateData>({} as updateData);
-  const [userComponents, setUserComponents] =useState<Component[]>([]);
-  const token : any =localStorage.getItem("token");
+  const [userData, setUserData] = useState<userData>({} as userData);
+  const [userComponents, setUserComponents] = useState<UIComponent[]>([]);
+  const token: any = localStorage.getItem("token");
 
   const fetchData = async () => {
     if (!token) {
@@ -124,9 +71,9 @@ const Profile : React.FC = () => {
     }
   };
 
-  useEffect(()=>{
-    const handleClickOutside = (event : MouseEvent)=>{
-      if(modalRef.current && !modalRef.current.contains(event.target as Node)){
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
         setOpenModal('0')
       }
     }
@@ -135,7 +82,7 @@ const Profile : React.FC = () => {
     } else {
       document.removeEventListener('mousedown', handleClickOutside);
     }
-  },[modal])
+  }, [modal])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -143,16 +90,16 @@ const Profile : React.FC = () => {
         console.log("No token found");
         return;
       }
-  
+
       try {
         const response = await fetchProfile(token);
-        const compRes =await fetchComponentsByUser(token);
+        const compRes = await fetchComponentsByUser(token);
         if (response?.data) {
           setUserData(response.data);
         } else {
           console.log("No data received from API");
         }
-        if(compRes?.data){
+        if (compRes?.data) {
           setUserComponents(compRes.data);
         }
       } catch (err) {
@@ -166,7 +113,7 @@ const Profile : React.FC = () => {
     const timer = setTimeout(() => {
       setLoading(false);
     }, 1000);
-    
+
     return () => clearTimeout(timer);
   }, []);
 
@@ -200,82 +147,61 @@ const Profile : React.FC = () => {
     }
   };
 
-  const handleDelete = async ()=>{
-    try{
-      const deleteFile=userData.avatar.split('uploads/')[1];
-      const {error:deleteError} = await supabase.storage.from("uploads").remove([deleteFile]);
-      console.error(deleteError);
-      setUpdateData((prevData)=>({
-        ...prevData,
-        clerkUserId: userData.clerkUserId,
-        avatar:"https://cdn-icons-png.flaticon.com/512/149/149071.png"
-      }));
-      setUserData((prevUser) => ({
-        ...prevUser,
-        avatar:"https://cdn-icons-png.flaticon.com/512/149/149071.png"
-      }));
-      const response = await updateUser(updateData);
-      console.log(response);
-      await fetchData();
-    }
-    catch(err){
-      console.log(err);
-    }
-  }
+  const BUCKET = "atomic";
+  const DEFAULT_AVATAR = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+  const marker = `/storage/v1/object/public/${BUCKET}/`;
+  const pathFromUrl = (url?: string) =>
+    url?.includes(marker) ? decodeURIComponent(url.split(marker)[1]) : null;
+
+  // inside the component:
+  const { getToken } = useAuth();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    try {
-      let file;
-      let mimeType;
-  
-      if (e.target.files && e.target.files.length) {
-        file = e.target.files[0];
-        mimeType = file.type || 'application/octet-stream';
-      }
-  
-      if (file) {
-        const fileName = `userprofiles/${userData.username}_${new Date().getTime()}`;
-        const deleteFile=userData.avatar.split('uploads/')[1];
-
-        const {error:deleteError} = await supabase.storage.from("uploads").remove([deleteFile]);
-        console.error(deleteError);
-
-        const { data, error } = await supabase.storage.from("uploads").upload(fileName, file, {
-          contentType: mimeType,
-          upsert: true,
-          cacheControl: '0',
-        });
-  
-        if (error) {
-          throw error; // Handle the error
-        }
-  
-        console.log('Uploaded file path:', data?.fullPath);
-  
-        // Update the state with the new avatar URL
-        const avatarUrl = `${baseUrl}${data?.fullPath}`;
-        setUpdateData((prevData)=>({ ...prevData, avatar: avatarUrl, clerkUserId: userData.clerkUserId }));
-        setUserData((prevUser) => ({
-          ...prevUser,
-          avatar: avatarUrl,
-        }));
-  
-        // Now that the file is uploaded, update user data
-        const updateResponse = await updateUser({
-          avatar: avatarUrl,
-          clerkUserId: userData.clerkUserId,
-        });
-        console.log('Update response:', updateResponse);
-  
-        // Fetch updated data (assuming fetchData is an async function)
-        await fetchData();
-      }
-    } catch (err) {
-      console.error('Error during file upload or user update:', err);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") || file.size > 2 * 1024 * 1024) {
+      alert("Please choose an image under 2 MB.");
+      return;
     }
-    setOpenModal('0');
+    try {
+      const token = (await getToken()) ?? "";
+      const ext = file.name.split(".").pop() || "png";
+      const { data: signed } = await signUpload(ext, token);
+
+      const { error } = await supabase.storage
+        .from(BUCKET)
+        .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type });
+      if (error) throw error;
+
+      const avatarUrl = supabase.storage.from(BUCKET).getPublicUrl(signed.path).data.publicUrl;
+      await updateUser({ clerkUserId: userData.clerkUserId, avatar: avatarUrl });
+
+      // Only after the new file is saved, remove the old one
+      const oldPath = pathFromUrl(userData.avatar);
+      if (oldPath) await deleteUpload(oldPath, token).catch(console.error);
+
+      setUserData((prev) => ({ ...prev, avatar: avatarUrl }));
+    } catch (err) {
+      console.error("Error during file upload or user update:", err);
+    } finally {
+      setOpenModal("0");
+    }
   };
-  
+
+  const handleDelete = async () => {
+    try {
+      const token = (await getToken()) ?? "";
+      const oldPath = pathFromUrl(userData.avatar);
+      if (oldPath) await deleteUpload(oldPath, token);
+      await updateUser({ clerkUserId: userData.clerkUserId, avatar: DEFAULT_AVATAR });
+      setUserData((prev) => ({ ...prev, avatar: DEFAULT_AVATAR }));
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setOpenModal("0");
+    }
+  };
+
 
   if (loading) {
     return (
@@ -286,166 +212,122 @@ const Profile : React.FC = () => {
   }
 
   return (
-    <div className="relative min-h-screen bg-white mt-5">
-      {/* Cover photo */}
-      <div className="w-full h-64 md:h-80 relative overflow-hidden border-b-2">
-        <div className=" hero-gradient w-full h-full animate-blur-in"></div>
+    <div className="container page">
+      <div className="profile-cover" aria-hidden="true">
+        <span>✳</span>
       </div>
-      
+      <div className="profile-header">
+        <div className="relative -mt-20 md:mt-0">
+          {userData?.avatar ? 
+          <img
+            src={userData?.avatar}
+            className="profile-avatar object-cover border-4 border-white"
+          /> :
+          <div className="profile-avatar" role="img">
+            {userData?.fullName[0]}
+          </div>}
+          <div className='bg-black cursor-pointer shadow-lg border-2 p-1 rounded-full absolute bottom-0 right-3'
+            onClick={() => {
+              setOpenModal('1')
+            }}
+          >
+            <Plus className='w-4 h-4 text-white' strokeWidth={2} />
+          </div>
+        </div>
+        <div className="profile-details">
+          <h1>{userData?.fullName}</h1>
+          <p className="handle">@{userData?.username}</p>
+          <p>
+            {userData?.bio}
+          </p>
+        </div>
+        <Button asChild variant="outline">
+          <Link to="/">
+            <LogOut />
+            Sign out
+          </Link>
+        </Button>
+        <Button asChild variant="outline"
+          onClick={()=>setOpenModal('2')}
+          title='Edit'
+          className='mt-14.25 px-2'
+        >
+          <span>
+            <Pen color='var(--color-foreground)'/>
+          </span>
+        </Button>
+      </div>
+
+      <div className="profile-stats">
+        <div>
+          <strong>{userData?.followers?.length || 0}</strong>
+          <span>Followers</span>
+        </div>
+        <div>
+          <strong>{userData?.following?.length || 0}</strong>
+          <span>Following</span>
+        </div>
+        <div>
+          <strong>{userData?.likes || 0}</strong>
+          <span>Likes</span>
+        </div>
+      </div>
+
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">MADE WITH A LITTLE CURIOSITY</span>
+          <h2>
+            Recent Uploads<span className="section-dot">.</span>
+          </h2>
+        </div>
+      </div>
+      <ComponentGrid
+        items={userComponents}
+      />
+
       {/* Profile header */}
-      <div className="max-w-5xl min-h-72 text-left mx-3 lg:mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10 animate-fade-up bg-white bg-opacity-70 border-2 rounded-2xl backdrop-blur-xl">
-        <div className="rounded-2xl p-6 md:p-8">
-          <div className="flex flex-col md:flex-row gap-6 items-start md:items-end">
-            <div className="relative flex-shrink-0 -mt-20 md:mt-0">
-              <img 
-                src={userData.avatar} 
-                alt={userData.fullName} 
-                className="w-32 h-32 md:w-40 md:h-40 rounded-full object-cover border-4 border-white shadow-md profile-img"
-              />
-              <div className='bg-black cursor-pointer shadow-lg border-2 p-1 rounded-full absolute bottom-3 right-3'
-                onClick={()=>{
-                  setOpenModal('1')
-                }}
-              >
-                <Plus className='w-4 h-4 text-white' strokeWidth={4}/>
-              </div>
-            </div>
-            <div className="flex-grow mb-auto mt-3">
-              <div className="flex flex-col md:flex-row  justify-between items-start md:items-center gap-4">
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-display font-bold">{userData.fullName}</h1>
-                  <p className="text-slate-500">{`@${userData.username}`}</p>
-                </div>
-                <div 
-                  className="flex flex-row"
-                >
-                  <div onClick={()=>{
-                    localStorage.removeItem("token");
-                    localStorage.removeItem("Id")
-                  }} className='px-6 py-2  bg-black rounded-xl text-white mr-5'>
-                    <SignOutButton/>
-                  </div>
-                  <button 
-                    onClick={()=>setOpenModal('2')}
-                    title='Edit' className='border-2 p-2 rounded-xl border-black'>
-                    <Pen/>
-                  </button>
-                </div>
-              </div>
-              <div className="my-4 text-slate-700 sm:h-8">{userData.bio=="" ? 
-                <div className='border-2 border-dashed h-14 rounded-xl'>
-                  <input type="text" placeholder='People would like to know you better!!'
-                    className='p-2 text-gray-400 bg-transparent w-full h-full border-none focus:outline-none'/>
-                </div>
-                :
-                userData.bio}
-              </div>
-            </div>
-          </div>
-          
-          {/* Stats */}
-          <div className="flex flex-wrap gap-4 mt-6 justify-start md:justify-center">
-            <StatCard 
-              icon={<Users size={18} />} 
-              label="Followers" 
-              count={userData.followers?.length || 0} 
-            />
-            <StatCard 
-              icon={<UserPlus size={18} />} 
-              label="Following" 
-              count={userData.following?.length || 0} 
-            />
-            <StatCard 
-              icon={<Heart size={18} />} 
-              label="Likes" 
-              count={userData.likes || 0} 
-            />
-          </div>
-        </div>
-        {modal=='1' && (
-          <div 
+      <div >
+        {modal == '1' && (
+          <div
             ref={modalRef}
-            className='absolute z-30 flex flex-col bg-[#09090b] rounded-3xl h-[80%] w-[40%] left-0 right-0 top-0 bottom-0 mx-auto my-auto gap-10 justify-center shadow-xl'>
-            <button
-              onClick={handleDelete}
-              className='flex flex-row relative justify-center bg-white hover:bg-[#fceeee] text-red-700 border border-[#454242] p-3 w-[80%] mx-auto rounded-2xl hover:scale-105 transition-transform '>
-              <Trash className='mr-2'/>Delete
-            </button>
-            <button
-              className='flex flex-row relative justify-center bg-[#09090b] text-white border border-[#454242] p-3 w-[80%] mx-auto rounded-2xl hover:bg-[#1a1919] hover:scale-105 transition-transform '>
-                <input
-                  onChange={handleFileChange}
-                  ref={fileRef}
-                  accept='image/*'
-                  type="file" 
-                  className='absolute cursor-pointer left-0 right-0 top-0 bottom-0 opacity-0 mx-auto my-auto'
-                  />
-                <Camera className='mr-2'/>Import Picture
-            </button>
+            className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg"
+          >
+            <Button onClick={handleDelete} variant="destructive">
+              <Trash className='mr-2' />Delete
+            </Button>
+            <Button variant="secondary">
+              <input
+                onChange={handleFileChange}
+                ref={fileRef}
+                accept='image/*'
+                type="file"
+                className='absolute cursor-pointer left-0 right-0 top-0 bottom-0 opacity-0 mx-auto my-auto'
+              />
+              <Camera className='mr-2' />Import Picture
+            </Button>
           </div>
         )}
-        {modal=='2' && (
-          <div 
+        {modal == '2' && (
+          <div
             ref={modalRef}
-            className='absolute z-30 flex flex-col bg-[#09090b] rounded-3xl h-full w-[40%] left-0 right-0 top-0 bottom-0 mx-auto my-auto gap-3 justify-center shadow-xl'>
-              <div className='flex flex-col relative mx-auto justify-center w-[80%] '>
-                <label className='text-white mb-2' htmlFor="name">Enter New Name :</label>
-                <input id='name' type="text" className=' bg-[#09090b] text-white border p-3 border-[#454242]  rounded-2xl hover:bg-[#1a1919] transition-transform'/>
-              </div>
-              <div className='flex flex-col relative mx-auto justify-center w-[80%] '>
-                <label className='text-white mb-2' htmlFor="bio">Edit bio:</label>
-                <input id='bio' type="text" className=' bg-[#09090b] text-white border p-3 border-[#454242]  rounded-2xl hover:bg-[#1a1919] transition-transform'/>
-              </div>
-              <button
-                onClick={handleSubmit}
-                className='bg-white p-3 text-black w-[80%] mx-auto rounded-2xl font-bold'>
-                Submit
-              </button>
+            className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg"
+          >
+            <div className='flex flex-col relative mx-auto justify-center w-full '>
+              <label className='primary-foreground mb-2' htmlFor="name">Enter New Name :</label>
+              <input id='name' type="text" className=' bg-[#09090b] text-white border p-3 border-[#454242]  rounded-2xl hover:bg-[#1a1919] transition-transform' />
+            </div>
+            <div className='flex flex-col relative mx-auto justify-center w-full '>
+              <label className='primary-foreground mb-2' htmlFor="bio">Edit bio:</label>
+              <input id='bio' type="text" className=' bg-[#09090b] text-white border p-3 border-[#454242]  rounded-2xl hover:bg-[#1a1919] transition-transform' />
+            </div>
+            <Button
+              onClick={handleSubmit}
+              variant="default"
+            >
+              Submit
+            </Button>
           </div>
         )}
-      </div>
-      
-      {/* Content section */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 my-8 animate-fade-up" style={{ animationDelay: '0.2s' }}>
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-xl font-semibold">Recent Uploads</h2>
-          <div className="flex space-x-2">
-            <button 
-              onClick={() => setViewMode('grid')}
-              className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-slate-200' : 'hover:bg-slate-100'}`}
-              aria-label="Grid view"
-            >
-              <Grid size={20} />
-            </button>
-            <button 
-              onClick={() => setViewMode('list')}
-              className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-slate-200' : 'hover:bg-slate-100'}`}
-              aria-label="List view"
-            >
-              <List size={20} />
-            </button>
-          </div>
-        </div>
-        
-        <div className={`grid gap-6 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3' : 'grid-cols-1'}`}>
-          {userComponents.map((component, index) => (
-            <div key={component._id} className="animate-scale-in h-1/2" style={{ animationDelay: `${0.1 * index}s` }}>
-              <ComponentCard
-                liked = {component.liked}
-                key={component._id}
-                id={component._id}
-                title={component.title}
-                html={component.html}
-                css={component.css}
-                js={component.js}
-                category={component.category}
-                author={component.author}
-                likes={component.likes}
-                views={component.views}
-              />
-            </div>
-          ))}
-        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Eye, Code, SunMedium, Moon, Code2, ArrowUpRight } from "lucide-react";
+import { Heart, Eye, SunMedium, Moon, Code2, ArrowUpRight } from "lucide-react";
 
 interface ComponentCardProps {
   liked: boolean;
